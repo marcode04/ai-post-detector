@@ -1,0 +1,15 @@
+{
+  "name": "ai-post-detector",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Explainable, in-browser detector for AI-styled LinkedIn posts",
+  "scripts": {
+    "test": "node --test 'tests/**/*.test.mjs'",
+    "calibrate": "node scripts/calibrate.mjs",
+    "serve": "npx --yes serve site -l 8000"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}
