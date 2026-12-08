@@ -30,17 +30,19 @@ Everything runs in the browser. It's a static site with no backend, and post tex
    spread is reported but not scored: emoji and hashtags spike surprisal, so it did not separate AI from human
    posts in testing. While the model loads, or if it's switched off, its weight is redistributed.
 
-Thresholds are hand-set and uncalibrated: ≥ 65 "Likely AI-styled", 35–65 "Mixed signals", < 35 "Likely human-styled".
-`npm run calibrate` runs the full scorer, GPT-2 included, on the sample posts in `tests/fixtures.js`:
+Thresholds are hand-set and not yet calibrated: ≥ 65 "Likely AI-styled", 35–65 "Mixed signals", < 35 "Likely human-styled".
 
-| Sample | Score | GPT-2 perplexity |
-|---|---|---|
-| AI-styled 1 | 86.3 | 38.5 |
-| AI-styled 2 | 67.2 | 63.7 |
-| Human 1 | 0.5 | 98.8 |
-| Human 2 | 7.0 | 141.1 |
+## Evaluation
 
-Four samples are not an evaluation. Before trusting the thresholds, score a labelled set of real posts.
+`npm run eval` scores the labelled posts in `eval/` and reports how well each signal separates AI from human
+posts (AUC), how many posts the current thresholds get right, the misclassified posts, and suggested weights.
+See [`eval/README.md`](eval/README.md) for how to add posts.
+
+First results (24 AI-written posts, no human posts yet):
+
+- Only 1 of 24 AI posts reaches "Likely AI-styled", and 14 land in "Mixed signals". The thresholds are too cautious.
+- The 8 posts written to avoid AI tells score 7–37, so they pass as human. Style detection can't catch those.
+- How often real human posts get wrongly flagged is unknown until human posts are added.
 
 ## Run locally
 
@@ -60,7 +62,8 @@ Plain Node (22+), no dependencies:
 npm test
 ```
 
-To check scores with real GPT-2 in Node: `npm install && npm run calibrate`.
+Unit tests for the detectors. The posts in `tests/fixtures.js` are style examples written by an AI, not real
+human posts, so they're not used for evaluation.
 
 ## Deploy (GitHub Pages)
 

@@ -1,5 +1,6 @@
 import { analyze } from "./scoring.js";
 import { loadPerplexityScorer } from "./perplexity.js";
+import { explain, SIGNAL_INFO, STAT_INFO } from "./explanations.js";
 
 const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 
@@ -39,7 +40,8 @@ function highlight(text, findings) {
     if (f.start < pos) continue; // sorted by start; skip overlaps
     html += esc(text.slice(pos, f.start));
     const cls = f.weight >= 3 ? "strong" : "";
-    html += `<mark class="${cls}" title="${esc(f.label)} (+${f.weight})">${esc(text.slice(f.start, f.end))}</mark>`;
+    const tip = `${f.label} (+${f.weight})\n${explain(f.detector)}`;
+    html += `<mark class="${cls}" data-tip="${esc(tip)}" aria-label="${esc(tip)}">${esc(text.slice(f.start, f.end))}</mark>`;
     pos = f.end;
   }
   return html + esc(text.slice(pos));
@@ -62,7 +64,11 @@ function render(text, r) {
 
   $("post").innerHTML = highlight(text, r.findings);
   $("findings").innerHTML = r.findings
-    .map((f) => `<tr><td>${esc(f.label)}</td><td><q>${esc(f.quote)}</q></td><td>+${f.weight}</td></tr>`)
+    .map(
+      (f) =>
+        `<tr><td>${esc(f.label)}</td><td><q>${esc(f.quote)}</q></td>` +
+        `<td class="muted">${esc(explain(f.detector))}</td><td>+${f.weight}</td></tr>`,
+    )
     .join("");
   $("nofindings").hidden = r.findings.length > 0;
 
@@ -108,6 +114,19 @@ async function run() {
   }
 }
 
+function renderGlossary() {
+  const signals = Object.values(SIGNAL_INFO)
+    .map(
+      (s) =>
+        `<dt>${esc(s.name)}</dt><dd>${esc(s.meaning)}<br><span class="muted">Example: <q>${esc(s.example)}</q></span></dd>`,
+    )
+    .join("");
+  const stats = STAT_INFO.map((s) => `<dt>${esc(s.name)}</dt><dd>${esc(s.meaning)}</dd>`).join("");
+  $("glossary-signals").innerHTML = signals;
+  $("glossary-stats").innerHTML = stats;
+}
+
+renderGlossary();
 $("go").addEventListener("click", run);
 $("text").addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run();

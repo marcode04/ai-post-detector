@@ -1,0 +1,15 @@
+We migrated from a monolith to microservices. Then we migrated back.
+
+Here's what nobody tells you about microservices: they don't solve organizational problems. They amplify them.
+
+We had 12 engineers and split our application into 23 services. Every feature required changes across four repositories. Deployments became choreographed rituals. Debugging meant tracing requests through a maze of network calls.
+
+Our velocity dropped by nearly half.
+
+After a year, we consolidated into a modular monolith — clear internal boundaries, one deployable unit. Development speed recovered within two months.
+
+The lesson? Architecture should follow team structure and actual scaling needs, not industry trends.
+
+Microservices are a powerful tool. But they're a solution to a specific problem. Make sure you have that problem first.
+
+#softwarearchitecture #microservices #engineering

@@ -1,0 +1,17 @@
+Most teams don't have an observability problem. They have a signal-to-noise problem.
+
+We had 400+ alerts configured across our services. On-call engineers were getting paged multiple times a night, and over 70% of those pages required no action. Alert fatigue was real, and it was costing us — both in morale and in missed incidents.
+
+So we went back to first principles:
+
+1. Every alert must be actionable
+2. Every alert must have a runbook
+3. Alert on symptoms (user impact), not causes
+
+We cut our alerts from 400 to 38. Pages dropped by 85%. And our mean time to resolution actually improved, because engineers trusted the alerts again.
+
+Less noise. More signal. Better sleep.
+
+How does your team manage alert fatigue?
+
+#SRE #observability #devops #engineering

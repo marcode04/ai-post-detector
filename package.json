@@ -6,7 +6,7 @@
   "description": "Explainable, in-browser detector for AI-styled LinkedIn posts",
   "scripts": {
     "test": "node --test 'tests/**/*.test.mjs'",
-    "calibrate": "node scripts/calibrate.mjs",
+    "eval": "node scripts/evaluate.mjs",
     "serve": "npx --yes serve site -l 8000"
   },
   "devDependencies": {

@@ -1,0 +1,18 @@
+Your machine learning model is only as good as your data. Full stop.
+
+I've seen teams spend months fine-tuning hyperparameters and experimenting with cutting-edge architectures, only to get marginal improvements. Meanwhile, a two-week investment in data quality delivered a 15-point jump in accuracy.
+
+What made the difference for us:
+
+📊 Auditing label consistency across annotators
+🔍 Identifying and removing duplicate records
+⚖️ Rebalancing underrepresented classes
+📝 Documenting every transformation in the pipeline
+
+It's not glamorous work. It won't make for a flashy conference talk. But it's where the real gains are hiding.
+
+Data-centric AI isn't a buzzword. It's a mindset shift that every ML team needs to make.
+
+What's the most impactful data quality fix you've ever made?
+
+#machinelearning #datascience #AI #dataquality

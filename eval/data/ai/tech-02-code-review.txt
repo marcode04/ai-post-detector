@@ -1,0 +1,20 @@
+Code reviews aren't about finding bugs.
+
+That might sound counterintuitive, but hear me out.
+
+Automated tests, linters, and static analysis catch most bugs far more reliably than a tired human scanning a 600-line diff at 5pm. If your code review process is primarily a bug hunt, you're leaving most of its value on the table.
+
+The real value of code review is:
+
+→ Knowledge sharing across the team
+→ Maintaining consistent architecture and patterns
+→ Mentoring through thoughtful, specific feedback
+→ Building collective ownership of the codebase
+
+The best reviews I've received didn't just point out what was wrong. They explained why — and made me a better engineer in the process.
+
+Small PRs. Kind comments. Clear context.
+
+That's the formula.
+
+#softwareengineering #codereview #engineeringculture

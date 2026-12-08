@@ -83,3 +83,12 @@ test("AI-styled post scores higher than a human post", () => {
   for (const d of expected) assert.ok(detected.has(d), `missing ${d}`);
   assert.deepEqual(human.findings, []);
 });
+
+test("every detector that fires has a plain-language explanation", async () => {
+  const { SIGNAL_INFO } = await import("../site/js/explanations.js");
+  const { AI_POST_2 } = await import("./fixtures.js");
+  const text = `${AI_POST}\n\n${AI_POST_2}\n\nA — B — C. 🚀 one 💡 two 👇 three`;
+  const detectors = new Set(h.runAll(text).map((f) => f.detector));
+  assert.ok(detectors.size >= 10, `only ${detectors.size} detectors fired`);
+  for (const d of detectors) assert.ok(SIGNAL_INFO[d]?.meaning, `no explanation for ${d}`);
+});

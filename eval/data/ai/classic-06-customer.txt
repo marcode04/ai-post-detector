@@ -1,0 +1,19 @@
+Unpopular opinion: your customers don't care about your product.
+
+They care about their problems.
+
+I learned this the hard way after spending 18 months building features nobody asked for. Beautiful features. Technically impressive features. Features that moved absolutely zero metrics.
+
+The turning point came when we stopped asking "what should we build next?" and started asking "what's keeping our customers up at night?"
+
+Everything changed.
+
+Our roadmap got shorter. Our releases got smaller. And our retention went up by 32%.
+
+The lesson is simple:
+
+Fall in love with the problem, not the solution.
+
+What's one lesson your customers taught you that changed how you build?
+
+#productmanagement #startups #customerexperience
