@@ -1,7 +1,7 @@
 // Evaluate the detector on labelled posts and suggest weights / thresholds.
 //
-//   npm run eval                 # all signals, GPT-2 included (cached in eval/.cache)
-//   npm run eval -- --no-lm      # heuristics + burstiness only
+//   npm run eval                 # all signals, Binoculars model check included (cached in eval/.cache)
+//   npm run eval -- --no-model   # heuristics + burstiness only
 //   npm run eval -- --verbose    # list every post, not just the misclassified ones
 //
 // Posts are plain .txt files, one post per file, in:
@@ -19,12 +19,12 @@ import { combineScore, heuristicScore, THRESHOLDS, WEIGHTS } from "../site/js/sc
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const EVAL = join(ROOT, "eval");
-const CACHE_FILE = join(EVAL, ".cache", "perplexity.json");
+const CACHE_FILE = join(EVAL, ".cache", "binoculars.json");
 const LABELS = ["ai", "human"];
 const MIN_PER_CLASS_FOR_TUNING = 15;
 
 const args = new Set(process.argv.slice(2));
-const useLm = !args.has("--no-lm");
+const useModel = !args.has("--no-model");
 const verbose = args.has("--verbose");
 
 // --- Data ---------------------------------------------------------------------
@@ -45,19 +45,19 @@ function loadPosts() {
   return posts;
 }
 
-async function addPerplexity(posts) {
+async function addModelScores(posts) {
   const cache = existsSync(CACHE_FILE) ? JSON.parse(readFileSync(CACHE_FILE, "utf8")) : {};
   const todo = posts.filter((p) => !(hash(p.text) in cache));
   if (todo.length) {
-    console.log(`Computing GPT-2 perplexity for ${todo.length} post(s)…`);
+    console.log(`Running the Binoculars model check on ${todo.length} post(s)…`);
     const transformers = await import("@huggingface/transformers");
-    const { loadPerplexityScorer } = await import("../site/js/perplexity.js");
-    const perplexity = await loadPerplexityScorer(transformers);
-    for (const p of todo) cache[hash(p.text)] = await perplexity(p.text);
+    const { loadBinocularsScorer } = await import("../site/js/binoculars.js");
+    const binoculars = await loadBinocularsScorer(transformers);
+    for (const p of todo) cache[hash(p.text)] = await binoculars(p.text);
     mkdirSync(dirname(CACHE_FILE), { recursive: true });
     writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 1));
   }
-  for (const p of posts) p.perplexity = cache[hash(p.text)];
+  for (const p of posts) p.model = cache[hash(p.text)];
 }
 
 const hash = (text) => createHash("sha1").update(text).digest("hex");
@@ -69,7 +69,7 @@ function features(post) {
   const burst = burstiness(post.text);
   const components = { heuristics: heuristicScore(points, words) };
   if (burst.available) components.burstiness = burst.ai_likeness;
-  if (post.perplexity?.available) components.perplexity = post.perplexity.ai_likeness;
+  if (post.model?.available) components.binoculars = post.model.ai_likeness;
   return { ...post, words, findings, points, components };
 }
 
@@ -109,7 +109,7 @@ function bestThreshold(rows) {
 }
 
 function tuneWeights(rows) {
-  // Only search over signals that exist in this run (e.g. no perplexity with --no-lm).
+  // Only search over signals that exist in this run (e.g. no model check with --no-model).
   const present = Object.keys(WEIGHTS).filter((k) => rows.some((r) => k in r.components));
   const results = [];
   const step = 5;
@@ -143,21 +143,20 @@ async function main() {
   console.log(`Loaded ${posts.length} posts: ${counts.ai} AI, ${counts.human} human\n`);
   if (!posts.length) return console.log("No posts found. See eval/README.md.");
 
-  if (useLm) await addPerplexity(posts);
+  if (useModel) await addModelScores(posts);
   const rows = posts.map(features).map((r) => ({ ...r, score: combineScore(r.components) }));
 
   console.log("Signals (mean AI-likeness per class, and AUC: 50% = coin flip, 100% = perfect separation)");
   const signals = {
     heuristics: (r) => r.components.heuristics,
     burstiness: (r) => r.components.burstiness,
-    perplexity: (r) => r.components.perplexity,
-    "raw GPT-2 perplexity (lower = AI)": (r) => (r.perplexity?.available ? -r.perplexity.perplexity : undefined),
+    binoculars: (r) => r.components.binoculars,
     "combined score": (r) => r.score / 100,
   };
   for (const [name, get] of Object.entries(signals)) {
     const pairs = rows.map((r) => ({ label: r.label, value: get(r) })).filter((p) => p.value !== undefined);
     const by = (l) => mean(pairs.filter((p) => p.label === l).map((p) => p.value));
-    const means = name.startsWith("raw") ? "" : `  AI ${num(by("ai"))}  human ${num(by("human"))}`;
+    const means = `  AI ${num(by("ai"))}  human ${num(by("human"))}`;
     console.log(`  ${name.padEnd(34)} n=${String(pairs.length).padEnd(4)} AUC ${pct(auc(pairs)).padEnd(5)}${means}`);
   }
 
@@ -181,7 +180,7 @@ async function main() {
   const list = verbose ? rows : wrong;
   console.log(`\n${verbose ? "All posts" : `Misclassified at threshold ${THRESHOLDS.ai}`} (${list.length}):`);
   for (const r of list.sort((a, b) => a.label.localeCompare(b.label) || b.score - a.score)) {
-    const ppl = r.perplexity?.available ? ` ppl ${r.perplexity.perplexity}` : "";
+    const ppl = r.model?.available ? ` bino ${r.model.score}` : "";
     const top = r.findings.slice(0, 4).map((f) => f.quote.slice(0, 25)).join(" | ");
     console.log(`  [${r.label.padEnd(5)}] ${r.score.toFixed(0).padStart(3)}${ppl.padEnd(11)} ${r.id}`);
     console.log(`          ${preview(r.text)}${top ? `\n          signals: ${top}` : ""}`);

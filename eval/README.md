@@ -14,12 +14,12 @@ One post per `.txt` file. The file name is free-form; something like `2021-anna-
 Run:
 
 ```bash
-npm install          # once, for GPT-2 in Node
+npm install          # once, for the Binoculars models in Node
 npm run eval         # report: AUC per signal, accuracy, misclassified posts, suggested weights
-npm run eval -- --no-lm --verbose
+npm run eval -- --no-model --verbose
 ```
 
-GPT-2 results are cached in `eval/.cache/` (git-ignored), so reruns are instant.
+Model results are cached in `eval/.cache/` (git-ignored), so reruns are instant.
 
 ## Collecting human posts
 

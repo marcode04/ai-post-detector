@@ -71,10 +71,12 @@ export const STAT_INFO = [
       "Needs at least 5 normal-length sentences.",
   },
   {
-    name: "GPT-2 perplexity",
+    name: "Binoculars model check",
     meaning:
-      "A small language model (GPT-2) running in your browser measures how predictable each word is. " +
-      "Very predictable text (low number) counts as more AI-like. It only measures; it doesn't judge the post.",
+      "Two small language models (SmolLM2, a base and a chat version) run in your browser. Binoculars compares " +
+      "how predictable the text is to one model with how predictable it is to the other. AI text is predictable " +
+      "in the way chat models write; a low score (below ~0.80) counts as AI-like, ~0.90 and above as human-like. " +
+      "It only measures; it doesn't judge the post.",
   },
 ];
 

@@ -1,4 +1,4 @@
-// Statistical signals: burstiness (sentence-length variation) and LM perplexity.
+// Statistical signal: burstiness (sentence-length variation).
 
 const SENT_SPLIT = /(?<=[.!?])\s+|\n+/u;
 const WORD = /[\p{L}\p{N}_'\u2019-]+/gu;
@@ -44,23 +44,5 @@ export function burstiness(text) {
     mean_sentence_length: round(m, 1),
     coefficient_of_variation: round(cv, 3),
     ai_likeness: round(clamp((0.75 - cv) / 0.5), 3),
-  };
-}
-
-/** Turn per-token negative log-likelihoods (nats) into the perplexity signal. */
-export function perplexityFromNll(nll, model = "gpt2") {
-  const ppl = Math.exp(mean(nll));
-  // Uncalibrated, hand-set range for 8-bit quantized GPT-2 on short English social posts:
-  // ppl <= 25 -> fully AI-like, ppl >= 100 -> fully human-like. In our samples LLM-styled
-  // posts sat around 35-65 and human posts around 100-140.
-  return {
-    available: true,
-    model,
-    tokens: nll.length + 1,
-    perplexity: round(ppl, 2),
-    // Informational only: emoji/hashtags spike surprisal on LinkedIn posts, so the spread
-    // did not separate AI from human text in testing and is not part of the score.
-    token_surprisal_std: round(pstdev(nll), 3),
-    ai_likeness: round(clamp((100 - ppl) / 75), 3),
   };
 }

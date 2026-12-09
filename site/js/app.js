@@ -1,8 +1,9 @@
 import { analyze } from "./scoring.js";
-import { loadPerplexityScorer } from "./perplexity.js";
+import { loadBinocularsScorer, MODEL_PAIRS } from "./binoculars.js";
 import { explain, SIGNAL_INFO, STAT_INFO } from "./explanations.js";
 
 const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
+const PAIR = "smollm2-135m";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -12,13 +13,19 @@ let scorerPromise = null;
 let runId = 0;
 
 function getScorer() {
+  // Two models download in parallel; report combined progress over their weight files.
+  const files = new Map();
   scorerPromise ??= import(TRANSFORMERS_URL)
     .then((transformers) =>
-      loadPerplexityScorer(transformers, {
+      loadBinocularsScorer(transformers, {
+        pair: PAIR,
         onProgress: (p) => {
-          if (p.status === "progress" && p.file?.endsWith(".onnx")) {
-            setStatus(`Downloading GPT-2 (one time, ~127 MB): ${Math.round(p.progress)}%`);
-          }
+          if (p.status !== "progress" || !/\.onnx(_data)?$/.test(p.file ?? "")) return;
+          files.set(`${p.name}/${p.file}`, p);
+          const loaded = [...files.values()].reduce((a, f) => a + f.loaded, 0);
+          const total = [...files.values()].reduce((a, f) => a + f.total, 0);
+          const mb = MODEL_PAIRS[PAIR].downloadMb;
+          setStatus(`Downloading models (one time, ~${mb} MB): ${Math.round((100 * loaded) / total)}%`);
         },
       }),
     )
@@ -73,14 +80,13 @@ function render(text, r) {
   $("nofindings").hidden = r.findings.length > 0;
 
   const b = r.statistics.burstiness;
-  const p = r.statistics.perplexity;
+  const m = r.statistics.binoculars;
   let s = b.available
     ? stat("Sentence-length variation (CV)", b.coefficient_of_variation, `mean ${b.mean_sentence_length} words; low = uniform = AI-like`)
     : stat("Sentence-length variation", "n/a", b.reason);
-  s += p.available
-    ? stat("GPT-2 perplexity", p.perplexity, "low = predictable = AI-like") +
-      stat("Token surprisal spread", p.token_surprisal_std, "informational only, not scored")
-    : stat("GPT-2 perplexity", "n/a", p.reason);
+  s += m.available
+    ? stat("Binoculars score", m.score, "below ~0.80 = AI-like, ~0.90 and above = human-like")
+    : stat("Binoculars score", "n/a", m.reason);
   $("stats").innerHTML = s;
 }
 
@@ -88,27 +94,27 @@ async function run() {
   const text = $("text").value;
   if (!text.trim()) return;
   const id = ++runId;
-  const useLm = $("lm").checked;
+  const useModel = $("lm").checked;
 
-  // Heuristics are instant; show them right away and refine once perplexity is ready.
-  const pending = useLm
+  // Heuristics are instant; show them right away and refine once the model check is ready.
+  const pending = useModel
     ? { available: false, reason: "Computing…" }
-    : { available: false, reason: "Disabled (tick the GPT-2 option)" };
+    : { available: false, reason: "Disabled (tick the model check option)" };
   render(text, analyze(text, pending));
-  if (!useLm) return setStatus("");
+  if (!useModel) return setStatus("");
 
   $("go").disabled = true;
-  setStatus("Loading GPT-2…");
+  setStatus("Loading models…");
   try {
-    const perplexity = await getScorer();
-    setStatus("Computing perplexity…");
-    const ppl = await perplexity(text);
-    if (id === runId) render(text, analyze(text, ppl));
+    const binoculars = await getScorer();
+    setStatus("Running model check…");
+    const result = await binoculars(text);
+    if (id === runId) render(text, analyze(text, result));
     setStatus("");
   } catch (err) {
     console.error(err);
-    if (id === runId) render(text, analyze(text, { available: false, reason: "GPT-2 failed to load" }));
-    setStatus(`<span class="err">GPT-2 unavailable: ${esc(err.message || err)}</span>`);
+    if (id === runId) render(text, analyze(text, { available: false, reason: "Models failed to load" }));
+    setStatus(`<span class="err">Model check unavailable: ${esc(err.message || err)}</span>`);
   } finally {
     $("go").disabled = false;
   }

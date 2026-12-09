@@ -11,7 +11,7 @@ export const CAVEAT =
 // Points at which the heuristic sub-score reaches ~63% (1 - 1/e).
 const HEURISTIC_SCALE = 18;
 
-export const WEIGHTS = { heuristics: 0.6, burstiness: 0.1, perplexity: 0.3 };
+export const WEIGHTS = { heuristics: 0.6, burstiness: 0.1, binoculars: 0.3 };
 export const THRESHOLDS = { ai: 65, mixed: 35 };
 
 const round1 = (x) => Math.round(x * 10) / 10;
@@ -38,27 +38,27 @@ export function heuristicScore(points, words) {
 
 /**
  * @param {string} text
- * @param {object|null} perplexity result of the perplexity scorer, or null when not (yet) available
+ * @param {object|null} model result of the Binoculars model check, or null when not (yet) available
  */
-export function analyze(text, perplexity = null) {
+export function analyze(text, model = null) {
   const words = countWords(text);
   const findings = runAll(text);
   const points = findings.reduce((a, f) => a + f.weight, 0);
   const heuristic = heuristicScore(points, words);
 
   const burst = burstiness(text);
-  const ppl = perplexity ?? { available: false, reason: "Not computed" };
+  const bino = model ?? { available: false, reason: "Not computed" };
 
   const components = { heuristics: heuristic };
   if (burst.available) components.burstiness = burst.ai_likeness;
-  if (ppl.available) components.perplexity = ppl.ai_likeness;
+  if (bino.available) components.binoculars = bino.ai_likeness;
   const totalW = Object.keys(components).reduce((a, k) => a + WEIGHTS[k], 0);
   const score = combineScore(components);
 
   let confidence;
   if (words < 40) confidence = "very low";
   else if (words < 80) confidence = "low";
-  else confidence = ppl.available ? "moderate" : "low-moderate";
+  else confidence = bino.available ? "moderate" : "low-moderate";
 
   const summary = new Map();
   for (const f of findings) summary.set(f.label, (summary.get(f.label) || 0) + 1);
@@ -75,6 +75,6 @@ export function analyze(text, perplexity = null) {
     heuristic_points: round1(points),
     findings,
     finding_summary: [...summary].sort((a, b) => b[1] - a[1]).map(([label, count]) => ({ label, count })),
-    statistics: { burstiness: burst, perplexity: ppl },
+    statistics: { burstiness: burst, binoculars: bino },
   };
 }

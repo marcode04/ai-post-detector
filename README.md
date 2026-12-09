@@ -24,11 +24,13 @@ Everything runs in the browser. It's a static site with no backend, and post tex
 2. **Burstiness (10%)** – coefficient of variation of prose-sentence length (sentences of 4+ words; needs
    at least 5). Uniform lengths look AI-like. Short fragments are excluded because on LinkedIn they are an
    AI tic that *inflates* variance; the heuristic layer scores them instead.
-3. **Perplexity (30%, optional)** – GPT-2 (MIT-licensed, 8-bit quantized, ~127 MB) runs locally via
-   [transformers.js](https://github.com/huggingface/transformers.js). Low perplexity (predictable text) looks
-   AI-like. The model downloads from Hugging Face on first use and is then cached by the browser. Token-surprisal
-   spread is reported but not scored: emoji and hashtags spike surprisal, so it did not separate AI from human
-   posts in testing. While the model loads, or if it's switched off, its weight is redistributed.
+3. **Binoculars model check (30%, optional)** – [Binoculars](https://arxiv.org/abs/2401.12070) (Hans et al.,
+   2024) with two small open models, SmolLM2-135M base and instruct (8-bit, ~275 MB together), running
+   locally via [transformers.js](https://github.com/huggingface/transformers.js). It divides the text's
+   perplexity by the cross-perplexity between the two models, which cancels out how predictable a topic
+   naturally is. A score below ~0.80 looks AI-like and ~0.90 and above looks human-like. The models download
+   from Hugging Face on first use and are then cached by the browser. While they load, or if the check is
+   switched off, its weight is redistributed.
 
 Thresholds are hand-set and not yet calibrated: ≥ 65 "Likely AI-styled", 35–65 "Mixed signals", < 35 "Likely human-styled".
 
@@ -38,11 +40,34 @@ Thresholds are hand-set and not yet calibrated: ≥ 65 "Likely AI-styled", 35–
 posts (AUC), how many posts the current thresholds get right, the misclassified posts, and suggested weights.
 See [`eval/README.md`](eval/README.md) for how to add posts.
 
-First results (24 AI-written posts, no human posts yet):
+Results so far (24 AI-written posts, no human LinkedIn posts yet):
 
-- Only 1 of 24 AI posts reaches "Likely AI-styled", and 14 land in "Mixed signals". The thresholds are too cautious.
-- The 8 posts written to avoid AI tells score 7–37, so they pass as human. Style detection can't catch those.
+- No AI post reaches "Likely AI-styled", and 9 land in "Mixed signals". The thresholds are too cautious.
+- The 8 posts written to avoid AI tells pass as human on every signal.
 - How often real human posts get wrongly flagged is unknown until human posts are added.
+
+### Detector comparison (`npm run compare`)
+
+Compares GPT-2 perplexity, Binoculars with SmolLM2-135M and -360M, and the heuristics. It uses
+[HC3](https://huggingface.co/datasets/Hello-SimpleAI/HC3) (CC-BY-SA-4.0, downloaded into the git-ignored
+cache): 120 human answers written before ChatGPT and ChatGPT answers to the same questions. It also scores
+the LinkedIn AI posts. AUC means how well a detector separates the two groups: 50% is a coin flip, 100% is perfect.
+
+| Detector | HC3 AUC | LinkedIn AI posts caught* | Download |
+|---|---|---|---|
+| Heuristics | 51% | n/a** | none |
+| GPT-2 perplexity | 99% | 4% | 127 MB |
+| Binoculars, SmolLM2-135M | 100% | 21% | 273 MB |
+| Binoculars, SmolLM2-360M | 99% | 29% | 728 MB |
+
+\* Share flagged at the threshold where only 5% of HC3 human answers are flagged.
+\** The heuristics look for LinkedIn patterns that HC3's answers don't have, so they can't be judged on HC3.
+
+HC3 is too easy to rank the model detectors, but the LinkedIn posts show the difference. GPT-2 rated real
+human text almost as AI-like as the AI posts (0.63 vs 0.68 on its 0–1 scale), so it was raising every score
+rather than telling posts apart. Binoculars gives human text 0.19 and the AI posts 0.33. The site uses
+Binoculars-135M: nearly as good as 360M at about a third of the download. No model signal catches the
+"humanized" posts.
 
 ## Run locally
 

@@ -7,7 +7,8 @@
   "scripts": {
     "test": "node --test 'tests/**/*.test.mjs'",
     "eval": "node scripts/evaluate.mjs",
-    "serve": "npx --yes serve site -l 8000"
+    "serve": "npx --yes serve site -l 8000",
+    "compare": "node scripts/compare-detectors.mjs"
   },
   "devDependencies": {
     "@huggingface/transformers": "4.3.2"

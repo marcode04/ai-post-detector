@@ -1,7 +1,10 @@
-// GPT-2 perplexity computed locally with transformers.js (ONNX Runtime in the browser or Node).
-// The transformers.js module is injected so the same code runs from a CDN import or from npm.
+// GPT-2 perplexity with transformers.js. Used only as a baseline in scripts/compare-detectors.mjs;
+// the site uses Binoculars (site/js/binoculars.js), which separated AI from human text better.
 
-import { perplexityFromNll } from "./stats.js";
+import { clamp } from "../../site/js/stats.js";
+
+const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
+const round = (x, d) => Math.round(x * 10 ** d) / 10 ** d;
 
 export const MODEL_ID = "Xenova/gpt2";
 const MIN_TOKENS = 20;
@@ -36,5 +39,23 @@ export async function loadPerplexityScorer(transformers, { modelId = MODEL_ID, o
       nll.push(max + Math.log(sum) - data[off + Number(ids[i + 1])]);
     }
     return perplexityFromNll(nll, "gpt2 (q8)");
+  };
+}
+
+/** Turn per-token negative log-likelihoods (nats) into the perplexity signal. */
+function perplexityFromNll(nll, model = "gpt2") {
+  const ppl = Math.exp(mean(nll));
+  // Uncalibrated, hand-set range for 8-bit quantized GPT-2 on short English social posts:
+  // ppl <= 25 -> fully AI-like, ppl >= 100 -> fully human-like. In our samples LLM-styled
+  // posts sat around 35-65 and human posts around 100-140.
+  return {
+    available: true,
+    model,
+    tokens: nll.length + 1,
+    perplexity: round(ppl, 2),
+    // Informational only: emoji/hashtags spike surprisal on LinkedIn posts, so the spread
+    // did not separate AI from human text in testing and is not part of the score.
+    token_surprisal_std: round(Math.sqrt(mean(nll.map((x) => (x - mean(nll)) ** 2))), 3),
+    ai_likeness: round(clamp((100 - ppl) / 75), 3),
   };
 }

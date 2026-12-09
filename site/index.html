@@ -64,7 +64,7 @@
     <textarea id="text" placeholder="Paste the post text here…"></textarea>
     <div class="row">
       <button id="go">Analyze</button>
-      <label><input type="checkbox" id="lm" checked> Include GPT-2 perplexity (first use downloads a ~127 MB model, then it's cached)</label>
+      <label><input type="checkbox" id="lm" checked> Include model check (Binoculars; first use downloads ~275 MB of models, then they're cached)</label>
       <span id="status" class="muted"></span>
     </div>
   </div>
@@ -114,13 +114,13 @@
       <h4>Statistics</h4>
       <dl id="glossary-stats"></dl>
       <h4>How the score is calculated</h4>
-      <p>Patterns count for 60% of the score, sentence-length variation for 10%, and GPT-2 predictability for 30%.
+      <p>Patterns count for 60% of the score, sentence-length variation for 10%, and the Binoculars model check for 30%.
         65% or more reads as <em>Likely AI-styled</em>, 35–65% as <em>Mixed signals</em>, under 35% as
         <em>Likely human-styled</em>.</p>
     </details>
   </div>
 
-  <footer>Heuristics + GPT-2 perplexity, no AI judge. Scores are indicative, not proof of authorship.</footer>
+  <footer>Pattern checks plus a Binoculars model measurement. No AI model judges the post. Scores are indicative, not proof of authorship.</footer>
 </main>
 <script type="module" src="js/app.js"></script>
 </body>
