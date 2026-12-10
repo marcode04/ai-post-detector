@@ -1,0 +1,23 @@
+name = "ai-post-detector-judge"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# 5 checks per minute per visitor, and at most 20 per minute overall, so the free daily
+# Workers AI allocation (~140 checks with Llama 3.3 70B) can't be drained in minutes.
+[[ratelimits]]
+name = "PER_CLIENT_LIMIT"
+namespace_id = "41001"
+  [ratelimits.simple]
+  limit = 5
+  period = 60
+
+[[ratelimits]]
+name = "OVERALL_LIMIT"
+namespace_id = "41002"
+  [ratelimits.simple]
+  limit = 20
+  period = 60

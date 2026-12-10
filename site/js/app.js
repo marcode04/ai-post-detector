@@ -1,6 +1,7 @@
 import { analyze } from "./scoring.js";
 import { loadBinocularsScorer, MODEL_PAIRS } from "./binoculars.js";
-import { explain, SIGNAL_INFO, STAT_INFO } from "./explanations.js";
+import { explain, JUDGE_GUIDE, MODE_GUIDE, SIGNAL_INFO, STAT_INFO } from "./explanations.js";
+import { askJudge, JUDGE_URL } from "./judge.js";
 
 const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js";
 const PAIR = "smollm2-135m";
@@ -85,27 +86,33 @@ function render(text, r) {
     ? stat("Sentence-length variation (CV)", b.coefficient_of_variation, `mean ${b.mean_sentence_length} words; low = uniform = AI-like`)
     : stat("Sentence-length variation", "n/a", b.reason);
   s += m.available
-    ? stat("Binoculars score", m.score, "below ~0.80 = AI-like, ~0.90 and above = human-like")
+    ? stat(
+        "Binoculars score",
+        m.score,
+        `below ~${m.ai_like_at.toFixed(2)} = AI-like, ~${m.human_like_at.toFixed(2)} and above = human-like · ${m.pair}`,
+      )
     : stat("Binoculars score", "n/a", m.reason);
   $("stats").innerHTML = s;
 }
+
+const mode = () => document.querySelector('input[name="mode"]:checked').value;
 
 async function run() {
   const text = $("text").value;
   if (!text.trim()) return;
   const id = ++runId;
-  const useModel = $("lm").checked;
+  const selected = mode();
+  resetJudge();
 
   // Heuristics are instant; show them right away and refine once the model check is ready.
-  const pending = useModel
-    ? { available: false, reason: "Computing…" }
-    : { available: false, reason: "Disabled (tick the model check option)" };
+  const pending =
+    selected === "off" ? { available: false, reason: "Model check is off" } : { available: false, reason: "Computing…" };
   render(text, analyze(text, pending));
-  if (!useModel) return setStatus("");
+  if (selected === "off") return setStatus("");
 
   $("go").disabled = true;
-  setStatus("Loading models…");
   try {
+    setStatus("Loading models…");
     const binoculars = await getScorer();
     setStatus("Running model check…");
     const result = await binoculars(text);
@@ -113,11 +120,21 @@ async function run() {
     setStatus("");
   } catch (err) {
     console.error(err);
-    if (id === runId) render(text, analyze(text, { available: false, reason: "Models failed to load" }));
+    if (id === runId) render(text, analyze(text, { available: false, reason: "Model check failed" }));
     setStatus(`<span class="err">Model check unavailable: ${esc(err.message || err)}</span>`);
   } finally {
     $("go").disabled = false;
   }
+}
+
+function renderGuide() {
+  const guide = MODE_GUIDE[mode()];
+  $("guide").innerHTML = `<p><b>How it works:</b> ${esc(guide.how)}</p><p><b>How long it takes:</b> ${esc(guide.time)}</p>`;
+}
+
+function setupModes() {
+  for (const r of document.querySelectorAll('input[name="mode"]')) r.addEventListener("change", renderGuide);
+  renderGuide();
 }
 
 function renderGlossary() {
@@ -132,7 +149,51 @@ function renderGlossary() {
   $("glossary-stats").innerHTML = stats;
 }
 
+const VERDICTS = { likely_ai: "Likely AI-written", unclear: "Unclear", likely_human: "Likely human-written" };
+
+function resetJudge() {
+  $("judge-out").hidden = true;
+  $("judge-status").textContent = "";
+}
+
+async function runJudge() {
+  const text = $("text").value;
+  if (!text.trim()) return;
+  $("judge-go").disabled = true;
+  $("judge-out").hidden = true;
+  $("judge-status").textContent = "Asking the AI judge…";
+  try {
+    const r = await askJudge(text);
+    $("judge-verdict").textContent = `${VERDICTS[r.verdict] ?? r.verdict} – ${r.ai_likelihood}% likely AI, in the judge's opinion`;
+    $("judge-summary").textContent = r.summary;
+    $("judge-reasons").innerHTML = r.reasons.length
+      ? r.reasons
+          .map((x) => `<tr><td><q>${esc(x.quote)}</q></td><td>${esc(x.explanation)}</td><td>${x.points_to === "human" ? "human" : "AI"}</td></tr>`)
+          .join("")
+      : `<tr><td colspan="3" class="muted">The judge gave no quotes that could be found in the post.</td></tr>`;
+    const dropped = r.dropped_reasons ? ` · ${r.dropped_reasons} reason(s) hidden because their quote isn't in the post` : "";
+    $("judge-meta").textContent = `${r.model.replace("@cf/", "")} · ${r.seconds.toFixed(1)} s${dropped}`;
+    $("judge-out").hidden = false;
+    $("judge-status").textContent = "";
+  } catch (err) {
+    console.error(err);
+    $("judge-status").innerHTML = `<span class="err">${esc(err.message || err)}</span>`;
+  } finally {
+    $("judge-go").disabled = false;
+  }
+}
+
+function setupJudge() {
+  if (!JUDGE_URL) return; // not deployed: keep the panel hidden
+  $("judge-card").hidden = false;
+  $("judge-guide").innerHTML =
+    `<p><b>How it works:</b> ${esc(JUDGE_GUIDE.how)}</p><p><b>How long it takes:</b> ${esc(JUDGE_GUIDE.time)}</p>`;
+  $("judge-go").addEventListener("click", runJudge);
+}
+
 renderGlossary();
+setupModes();
+setupJudge();
 $("go").addEventListener("click", run);
 $("text").addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key === "Enter") run();

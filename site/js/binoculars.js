@@ -78,12 +78,14 @@ export async function loadBinocularsScorer(transformers, { pair = "smollm2-135m"
     const score = logPpl / xPpl;
     return {
       available: true,
-      pair,
+      pair: `${cfg.observer} + ${cfg.performer}`,
       tokens: seq,
       log_ppl: round3(logPpl),
       x_ppl: round3(xPpl),
       score: round3(score),
       ai_likeness: round3(aiLikeness(score)),
+      ai_like_at: AI_LIKE_AT,
+      human_like_at: HUMAN_LIKE_AT,
     };
   };
 }

@@ -3,7 +3,9 @@
 Paste a LinkedIn post, get a 0–100 "AI-styled" score **plus the exact phrases and patterns that caused it**.
 Explainability is the point: every signal is quoted and highlighted in the original text.
 
-Everything runs in the browser. It's a static site with no backend, and post text never leaves your device.
+Everything runs in the browser and post text never leaves your device, unless you ask the optional **AI judge**
+(Llama 3.3 70B on Cloudflare Workers AI, see [`worker/`](worker/README.md)). Its opinion is shown separately and never
+changes the score.
 
 > ⚠️ AI-text detection is unreliable. The score measures stylistic patterns common in LLM-written
 > LinkedIn posts, not authorship. Humans write like this too, edited AI text slips through, and short
@@ -31,6 +33,10 @@ Everything runs in the browser. It's a static site with no backend, and post tex
    naturally is. A score below ~0.80 looks AI-like and ~0.90 and above looks human-like. The models download
    from Hugging Face on first use and are then cached by the browser. While they load, or if the check is
    switched off, its weight is redistributed.
+
+   The page offers two model-check options, each with a short "how it works / how long it takes" guide:
+   - **Off**: patterns and sentence length only. Instant.
+   - **In your browser** (default): SmolLM2-135M as above. A ~275 MB download the first time, then 1–2 s per post.
 
 Thresholds are hand-set and not yet calibrated: ≥ 65 "Likely AI-styled", 35–65 "Mixed signals", < 35 "Likely human-styled".
 

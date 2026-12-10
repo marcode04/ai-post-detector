@@ -73,13 +73,43 @@ export const STAT_INFO = [
   {
     name: "Binoculars model check",
     meaning:
-      "Two small language models (SmolLM2, a base and a chat version) run in your browser. Binoculars compares " +
-      "how predictable the text is to one model with how predictable it is to the other. AI text is predictable " +
-      "in the way chat models write; a low score (below ~0.80) counts as AI-like, ~0.90 and above as human-like. " +
-      "It only measures; it doesn't judge the post.",
+      "Two related small language models (SmolLM2, a base and a chat version) read the text in your browser. " +
+      "Binoculars compares how predictable the text is " +
+      "to one model with how predictable it is to the other. Text written by chat models is predictable in " +
+      "their particular way, so it gets a low score. The AI-like and human-like range is shown next to the " +
+      "score. It only measures; it doesn't judge the post.",
   },
 ];
 
 export function explain(detector) {
   return SIGNAL_INFO[detector]?.meaning ?? "";
 }
+
+// Short "how it works / how long it takes" guide shown for the selected model-check option.
+export const MODE_GUIDE = {
+  off: {
+    how:
+      "Only the pattern checks and sentence-length variation, run by plain code in your browser. " +
+      "No model and no download; the text never leaves your device.",
+    time: "Instant.",
+  },
+  browser: {
+    how:
+      "Adds the Binoculars check with two small open models (SmolLM2-135M) that run on your own computer. " +
+      "They are downloaded once from Hugging Face and cached by your browser. The text never leaves your device.",
+    time:
+      "First time: a ~275 MB download, usually 1–3 minutes depending on your connection. " +
+      "After that: about 1–2 seconds per post. Heavy for phones.",
+  },
+};
+
+export const JUDGE_GUIDE = {
+  how:
+    "Sends the post to a large AI model (Llama 3.3 70B) on Cloudflare Workers AI, which gives its opinion and " +
+    "quotes the parts that influenced it. It's a separate opinion and doesn't change the score above. In our tests " +
+    "it recognised typical AI-style posts well, but rated carefully written AI posts as human, so treat it as a " +
+    "second opinion. " +
+    "For this check only, the text goes to Cloudflare; it isn't stored.",
+  time:
+    "Usually 3–7 seconds. Free for roughly 140 checks a day across the whole site, at most 5 a minute per visitor.",
+};
